@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>ShelfScout</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --green: #1D9E75; --green-bg: #E1F5EE; --green-text: #0F6E56;
+    --amber: #BA7517; --amber-bg: #FAEEDA; --amber-text: #854F0B;
+    --red-bg: #FCEBEB; --red-border: #F09595; --red-text: #A32D2D;
+    --bg: #f5f4f0; --card: #ffffff; --border: #dddcd8; --muted: #6b6b67;
+    --radius: 14px;
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: #1a1a18; min-height: 100vh; }
+  .app { max-width: 520px; margin: 0 auto; padding: 1.5rem 1rem 5rem; }
+
+  /* Header */
+  .logo { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 700; margin-bottom: 3px; }
+  .tagline { font-size: 13px; color: var(--muted); margin-bottom: 1.5rem; }
+
+  /* Upload */
+  .upload-zone { border: 1.5px dashed var(--border); border-radius: var(--radius); padding: 2.5rem 1rem; text-align: center; background: #eeedea; cursor: pointer; transition: background 0.15s; }
+  .upload-zone:hover { background: #e8e7e3; }
+  .upload-icon { font-size: 36px; margin-bottom: 10px; }
+  .upload-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .upload-hint { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+  .btn-select { display: inline-block; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; padding: 10px 24px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); cursor: pointer; color: #1a1a18; }
+
+  /* Preview */
+  .preview-img { width: 100%; display: block; max-height: 400px; object-fit: contain; border-radius: var(--radius); border: 1px solid var(--border); background: #eeedea; margin-bottom: 12px; }
+  .btn-scan { width: 100%; padding: 13px; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600; border-radius: 8px; border: none; background: #1a1a18; color: #fff; cursor: pointer; margin-bottom: 10px; transition: opacity 0.15s; }
+  .btn-scan:hover { opacity: 0.85; }
+  .change-photo { font-size: 12px; color: var(--muted); text-align: center; }
+  .change-photo span { text-decoration: underline; cursor: pointer; }
+
+  /* Loading */
+  .loading-wrap { text-align: center; padding: 4rem 1rem; }
+  .spinner { width: 36px; height: 36px; border: 2.5px solid var(--border); border-top-color: var(--muted); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-step { font-size: 14px; color: var(--muted); }
+
+  /* Results header */
+  .results-top { display: flex; align-items: baseline; justify-content: space-between; margin: 1.5rem 0 1rem; }
+  .results-title { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 500; }
+  .btn-reset { font-size: 13px; color: var(--muted); background: none; border: none; cursor: pointer; text-decoration: underline; font-family: 'DM Sans', sans-serif; }
+
+  /* Stats bar */
+  .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 1.25rem; }
+  .stat { background: #eeedea; border-radius: 8px; padding: 10px 12px; }
+  .stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 3px; }
+  .stat-val { font-size: 20px; font-weight: 600; }
+
+  /* Book cards */
+  .book { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 15px; margin-bottom: 10px; }
+  .book.high { border-left: 3px solid var(--green); }
+  .book.medium { border-left: 3px solid var(--amber); }
+  .book.low { border-left: 3px solid #ccc; }
+  .book-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .book-name { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+  .book-author { font-size: 13px; color: var(--muted); }
+  .badge { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; white-space: nowrap; flex-shrink: 0; }
+  .badge.high { background: var(--green-bg); color: var(--green-text); }
+  .badge.medium { background: var(--amber-bg); color: var(--amber-text); }
+  .badge.low { background: #f0f0ee; color: var(--muted); }
+  .book-reason { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 8px; }
+
+  /* eBay price box */
+  .price-box { background: #f9f8f5; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+  .price-box-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 6px; }
+  .price-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin-bottom: 8px; }
+  .price-cell-label { font-size: 10px; color: var(--muted); margin-bottom: 1px; }
+  .price-cell-val { font-size: 15px; font-weight: 600; }
+  .price-count { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .no-price { font-size: 12px; color: var(--muted); font-style: italic; }
+  .btn-ebay { display: block; width: 100%; text-align: center; font-size: 12px; font-family: 'DM Sans', sans-serif; color: var(--muted); border: 1px solid var(--border); background: var(--card); padding: 6px; border-radius: 6px; text-decoration: none; cursor: pointer; }
+  .btn-ebay:hover { background: #f0f0ee; }
+
+  /* Tags & checklist */
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .tag { font-size: 11px; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--border); color: var(--muted); }
+  .checklist { margin: 0 0 10px; padding-left: 16px; }
+  .checklist li { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 2px; }
+
+  /* Toggle */
+  .toggle-checks { font-size: 12px; color: var(--muted); background: none; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; text-decoration: underline; margin-bottom: 8px; display: block; }
+
+  /* Error */
+  .error { background: var(--red-bg); border: 1px solid var(--red-border); border-radius: 8px; padding: 12px 14px; font-size: 13px; color: var(--red-text); margin-bottom: 12px; word-break: break-word; }
+  .no-books { text-align: center; padding: 2.5rem 1rem; font-size: 14px; color: var(--muted); }
+
+  input[type=file] { display: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="logo">ShelfScout</div>
+  <div class="tagline">Photograph a bookshelf — find what's worth picking up</div>
+
+  <!-- UPLOAD SCREEN -->
+  <div id="s-upload">
+    <div class="upload-zone" onclick="document.getElementById('fi1').click()">
+      <div class="upload-icon">📚</div>
+      <div class="upload-title">Drop a shelf photo here</div>
+      <div class="upload-hint">or tap to choose from your camera roll</div>
+      <label class="btn-select" onclick="event.stopPropagation()" for="fi1">Select photo</label>
+    </div>
+    <input type="file" id="fi1" accept="image/*" onchange="handleFile(this)">
+  </div>
+
+  <!-- PREVIEW SCREEN -->
+  <div id="s-preview" style="display:none">
+    <img id="preview" class="preview-img" src="" alt="shelf">
+    <div id="error-box" class="error" style="display:none"></div>
+    <button class="btn-scan" onclick="runScan()">🔍 Scan for valuable books</button>
+    <div class="change-photo">
+      Wrong photo? <span onclick="document.getElementById('fi2').click()">Choose another</span>
+      <input type="file" id="fi2" accept="image/*" onchange="handleFile(this)">
+    </div>
+  </div>
+
+  <!-- LOADING SCREEN -->
+  <div id="s-loading" style="display:none">
+    <div class="loading-wrap">
+      <div class="spinner"></div>
+      <div class="loading-step" id="loading-msg">Reading spines...</div>
+    </div>
+  </div>
+
+  <!-- RESULTS SCREEN -->
+  <div id="s-results" style="display:none">
+    <div class="results-top">
+      <div class="results-title" id="r-title">Results</div>
+      <button class="btn-reset" onclick="reset()">Scan another</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label">Spotted</div><div class="stat-val" id="r-total">—</div></div>
+      <div class="stat"><div class="stat-label">Worth checking</div><div class="stat-val" id="r-worthy">—</div></div>
+      <div class="stat"><div class="stat-label">Avg top sold</div><div class="stat-val" id="r-top">—</div></div>
+    </div>
+    <div id="books"></div>
+  </div>
+</div>
+
+<script>
+  let b64 = null;
+
+  // ── Screens ──────────────────────────────────────────────────────────────
+  function show(id) {
+    ['s-upload','s-preview','s-loading','s-results'].forEach(s =>
+      document.getElementById(s).style.display = s === id ? 'block' : 'none'
+    );
+  }
+
+  // ── File handling ─────────────────────────────────────────────────────────
+  function handleFile(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 1400;
+        let w = img.width, h = img.height;
+        if (w > MAX || h > MAX) {
+          if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
+          else { w = Math.round(w * MAX / h); h = MAX; }
+        }
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        const jpeg = c.toDataURL('image/jpeg', 0.88);
+        b64 = jpeg.split(',')[1];
+        document.getElementById('preview').src = jpeg;
+        document.getElementById('error-box').style.display = 'none';
+        show('s-preview');
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function reset() {
+    b64 = null;
+    document.getElementById('preview').src = '';
+    show('s-upload');
+  }
+
+  // ── Scan ─────────────────────────────────────────────────────────────────
+  const STEPS = [
+    'Reading spines...',
+    'Identifying titles & authors...',
+    'Checking edition history...',
+    'Looking up eBay sold prices...',
+    'Almost done...'
+  ];
+
+  async function runScan() {
+    if (!b64) return;
+    show('s-loading');
+    let si = 0;
+    document.getElementById('loading-msg').textContent = STEPS[0];
+    const iv = setInterval(() => {
+      si = Math.min(si + 1, STEPS.length - 1);
+      document.getElementById('loading-msg').textContent = STEPS[si];
+    }, 3000);
+
+    try {
+      const res = await fetch('/api/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageBase64: b64 })
+      });
+
+      clearInterval(iv);
+      const text = await res.text();
+
+      if (!res.ok) throw new Error('Server error ' + res.status + ': ' + text.slice(0, 300));
+
+      const data = JSON.parse(text);
+      renderResults(data);
+    } catch(err) {
+      clearInterval(iv);
+      show('s-preview');
+      const eb = document.getElementById('error-box');
+      eb.style.display = 'block';
+      eb.textContent = err.message;
+    }
+  }
+
+  // ── Render results ────────────────────────────────────────────────────────
+  function renderResults(data) {
+    const books = data.books || [];
+    const worthy = books.filter(b => b.value_tier === 'high' || b.value_tier === 'medium').length;
+
+    // Top avg sold price from high-tier books with real data
+    let topAvg = '—';
+    const highWithPrice = books.find(b => b.value_tier === 'high' && b.ebay_prices?.avg);
+    if (highWithPrice) topAvg = '$' + highWithPrice.ebay_prices.avg;
+
+    document.getElementById('r-total').textContent = data.total_books_spotted ?? 0;
+    document.getElementById('r-worthy').textContent = worthy;
+    document.getElementById('r-top').textContent = topAvg;
+    document.getElementById('r-title').textContent =
+      worthy > 0 ? `${worthy} book${worthy !== 1 ? 's' : ''} worth investigating` : 'No standout books found';
+
+    const container = document.getElementById('books');
+    container.innerHTML = '';
+
+    if (books.length === 0) {
+      container.innerHTML = '<div class="no-books">No readable books with potential value spotted.<br>Try a clearer or closer photo.</div>';
+    } else {
+      books.forEach(book => {
+        const card = document.createElement('div');
+        card.className = 'book ' + (book.value_tier || 'low');
+
+        const badgeLabel = book.value_tier === 'high' ? 'High value' : book.value_tier === 'medium' ? 'Check it' : 'Low potential';
+        const tagsHtml = (book.tags || []).map(t => `<span class="tag">${t}</span>`).join('');
+        const checksHtml = (book.what_to_check || []).map(c => `<li>${c}</li>`).join('');
+        const checkId = 'chk-' + Math.random().toString(36).slice(2);
+
+        let priceHtml = '';
+        if (book.ebay_prices) {
+          const p = book.ebay_prices;
+          priceHtml = `
+            <div class="price-box">
+              <div class="price-box-title">eBay Sold Prices (last listings)</div>
+              <div class="price-grid">
+                <div><div class="price-cell-label">Low</div><div class="price-cell-val">$${p.min}</div></div>
+                <div><div class="price-cell-label">Avg</div><div class="price-cell-val">$${p.avg}</div></div>
+                <div><div class="price-cell-label">High</div><div class="price-cell-val">$${p.max}</div></div>
+              </div>
+              <div class="price-count">Based on ${p.count} completed listing${p.count !== 1 ? 's' : ''}</div>
+              <a class="btn-ebay" href="${book.ebay_search_url}" target="_blank">View all sold listings on eBay ↗</a>
+            </div>`;
+        } else {
+          priceHtml = `
+            <div class="price-box">
+              <div class="price-box-title">eBay Sold Prices</div>
+              <div class="no-price">No completed listings found — may be rare or search had no results</div>
+              <a class="btn-ebay" href="${book.ebay_search_url}" target="_blank" style="margin-top:8px">Search eBay manually ↗</a>
+            </div>`;
+        }
+
+        card.innerHTML = `
+          <div class="book-top">
+            <div>
+              <div class="book-name">${book.title}</div>
+              <div class="book-author">${book.author || 'Author unknown'}</div>
+            </div>
+            <span class="badge ${book.value_tier}">${badgeLabel}</span>
+          </div>
+          <div class="book-reason">${book.reason}</div>
+          ${tagsHtml ? `<div class="tags">${tagsHtml}</div>` : ''}
+          ${priceHtml}
+          ${checksHtml ? `
+            <button class="toggle-checks" onclick="toggleChecks('${checkId}')">▶ What to check on this book</button>
+            <ul class="checklist" id="${checkId}" style="display:none">${checksHtml}</ul>
+          ` : ''}
+        `;
+        container.appendChild(card);
+      });
+    }
+    show('s-results');
+  }
+
+  function toggleChecks(id) {
+    const el = document.getElementById(id);
+    const btn = el.previousElementSibling;
+    const open = el.style.display === 'block';
+    el.style.display = open ? 'none' : 'block';
+    btn.textContent = (open ? '▶' : '▼') + ' What to check on this book';
+  }
+</script>
+</body>
+</html>
